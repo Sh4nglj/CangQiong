@@ -6,6 +6,7 @@ import com.sky.entity.Dish;
 import com.sky.entity.Setmeal;
 import com.sky.entity.ShoppingCart;
 import com.sky.mapper.DishMapper;
+import com.sky.mapper.OrderDetailMapper;
 import com.sky.mapper.SetmealMapper;
 import com.sky.mapper.ShoppingCartMapper;
 import com.sky.service.ShoppingCartService;
@@ -31,19 +32,24 @@ public class ShoppingCartServiceImpl implements ShoppingCartService {
     @Autowired
     private SetmealMapper setmealMapper;
 
+    @Autowired
+    private OrderDetailMapper orderDetailMapper;
+
     @Override
     public void addShoppingCart(ShoppingCartDTO shoppingCartDTO) {
-        //判断当前加入购物车中的商品是否已经存在
+        //判断当前加入购物车中的商品是否已经存在（需要同时匹配口味和备注）
         ShoppingCart shoppingCart = new ShoppingCart();
         BeanUtils.copyProperties(shoppingCartDTO,shoppingCart);
         Long userId = BaseContext.getCurrentId();
         shoppingCart.setUserId(userId);
 
         List<ShoppingCart> list = shoppingCartMapper.list(shoppingCart);
-        //如果已经存在，数量加一
+        //如果已经存在，数量累加
         if(list != null && list.size()>0){
             ShoppingCart cart = list.get(0);
-            cart.setNumber(cart.getNumber() + 1);
+            // 累加数量，如果DTO中有指定数量则使用指定数量，否则加1
+            Integer addNumber = shoppingCartDTO.getNumber() != null ? shoppingCartDTO.getNumber() : 1;
+            cart.setNumber(cart.getNumber() + addNumber);
             shoppingCartMapper.updateNumberById(cart);
         }else{
             //不存在，则插入一条购物车数据
@@ -62,7 +68,8 @@ public class ShoppingCartServiceImpl implements ShoppingCartService {
                 shoppingCart.setImage(setmeal.getImage());
                 shoppingCart.setAmount(setmeal.getPrice());
             }
-            shoppingCart.setNumber(1);
+            // 设置数量，如果DTO中有指定数量则使用指定数量，否则默认为1
+            shoppingCart.setNumber(shoppingCartDTO.getNumber() != null ? shoppingCartDTO.getNumber() : 1);
             shoppingCart.setCreateTime(LocalDateTime.now());
             shoppingCartMapper.insert(shoppingCart);
         }
@@ -112,5 +119,17 @@ public class ShoppingCartServiceImpl implements ShoppingCartService {
                 shoppingCartMapper.updateNumberById(shoppingCart);
             }
         }
+    }
+
+    /**
+     * 查询用户历史备注（从订单明细表中查询）
+     * @param dishId
+     * @param setmealId
+     * @return
+     */
+    @Override
+    public List<String> getHistoryRemarks(Long dishId, Long setmealId) {
+        Long userId = BaseContext.getCurrentId();
+        return orderDetailMapper.selectHistoryRemarks(userId, dishId, setmealId);
     }
 }

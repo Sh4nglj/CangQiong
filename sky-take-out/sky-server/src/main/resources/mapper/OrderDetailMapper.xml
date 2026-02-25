@@ -5,10 +5,27 @@
 
 
     <insert id="insertBatch">
-        insert into order_detail (name, image, order_id, dish_id, setmeal_id, dish_flavor, number, amount)
+        insert into order_detail (name, image, order_id, dish_id, setmeal_id, dish_flavor, number, remark, amount)
         values 
             <foreach collection="orderDetailList" item="od" separator=",">
-                (#{od.name},#{od.image},#{od.orderId},#{od.dishId},#{od.setmealId},#{od.dishFlavor},#{od.number},#{od.amount})
+                (#{od.name},#{od.image},#{od.orderId},#{od.dishId},#{od.setmealId},#{od.dishFlavor},#{od.number},#{od.remark},#{od.amount})
             </foreach>
     </insert>
+
+    <select id="selectHistoryRemarks" resultType="java.lang.String">
+        SELECT DISTINCT od.remark 
+        FROM order_detail od
+        INNER JOIN orders o ON od.order_id = o.id
+        WHERE o.user_id = #{userId}
+          AND od.remark IS NOT NULL 
+          AND od.remark != ''
+          <if test="dishId != null">
+              AND od.dish_id = #{dishId}
+          </if>
+          <if test="setmealId != null">
+              AND od.setmeal_id = #{setmealId}
+          </if>
+        ORDER BY o.order_time DESC
+        LIMIT 5
+    </select>
 </mapper>
