@@ -9,6 +9,7 @@ import com.sky.mapper.DishMapper;
 import com.sky.mapper.SetmealMapper;
 import com.sky.mapper.ShoppingCartMapper;
 import com.sky.service.ShoppingCartService;
+import com.sky.service.UserRemarkService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -31,6 +32,9 @@ public class ShoppingCartServiceImpl implements ShoppingCartService {
     @Autowired
     private SetmealMapper setmealMapper;
 
+    @Autowired
+    private UserRemarkService userRemarkService;
+
     @Override
     public void addShoppingCart(ShoppingCartDTO shoppingCartDTO) {
         //判断当前加入购物车中的商品是否已经存在
@@ -40,10 +44,12 @@ public class ShoppingCartServiceImpl implements ShoppingCartService {
         shoppingCart.setUserId(userId);
 
         List<ShoppingCart> list = shoppingCartMapper.list(shoppingCart);
-        //如果已经存在，数量加一
+        //如果已经存在，数量增加
         if(list != null && list.size()>0){
             ShoppingCart cart = list.get(0);
-            cart.setNumber(cart.getNumber() + 1);
+            // 获取要添加的数量，默认为1
+            Integer addNumber = shoppingCartDTO.getNumber() != null ? shoppingCartDTO.getNumber() : 1;
+            cart.setNumber(cart.getNumber() + addNumber);
             shoppingCartMapper.updateNumberById(cart);
         }else{
             //不存在，则插入一条购物车数据
@@ -62,9 +68,15 @@ public class ShoppingCartServiceImpl implements ShoppingCartService {
                 shoppingCart.setImage(setmeal.getImage());
                 shoppingCart.setAmount(setmeal.getPrice());
             }
-            shoppingCart.setNumber(1);
+            // 使用传入的数量，默认为1
+            shoppingCart.setNumber(shoppingCartDTO.getNumber() != null ? shoppingCartDTO.getNumber() : 1);
             shoppingCart.setCreateTime(LocalDateTime.now());
             shoppingCartMapper.insert(shoppingCart);
+
+            // 保存备注到历史记录
+            if (shoppingCartDTO.getRemark() != null && !shoppingCartDTO.getRemark().trim().isEmpty()) {
+                userRemarkService.saveOrUpdateRemark(shoppingCartDTO.getRemark());
+            }
         }
 
     }
