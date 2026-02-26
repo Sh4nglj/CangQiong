@@ -19,6 +19,9 @@
             <if test="dishFlavor != null">
                 and dish_flavor = #{dishFlavor}
             </if>
+            <if test="remark != null">
+                and remark = #{remark}
+            </if>
         </where>
     </select>
 
