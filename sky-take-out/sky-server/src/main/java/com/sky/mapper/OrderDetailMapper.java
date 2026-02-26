@@ -21,4 +21,13 @@ public interface OrderDetailMapper {
      */
     @Select("select * from order_detail where order_id = #{orderId}")
     List<OrderDetail> getByOrderId(Long orderId);
+
+    /**
+     * 根据用户ID和菜品/套餐ID查询历史备注
+     * @param userId
+     * @param dishId
+     * @param setmealId
+     * @return
+     */
+    List<String> selectHistoryRemarks(Long userId, Long dishId, Long setmealId);
 }

@@ -52,4 +52,13 @@ public class ShoppingCartController {
         shoppingCartService.subShoppingCart(shoppingCartDTO);
         return Result.success();
     }
+
+    @GetMapping("/historyRemarks")
+    @ApiOperation("查询历史备注")
+    public Result<List<String>> getHistoryRemarks(@RequestParam(required = false) Long dishId,
+                                                  @RequestParam(required = false) Long setmealId) {
+        log.info("查询历史备注，dishId：{}，setmealId：{}", dishId, setmealId);
+        List<String> remarks = shoppingCartService.getHistoryRemarks(dishId, setmealId);
+        return Result.success(remarks);
+    }
 }

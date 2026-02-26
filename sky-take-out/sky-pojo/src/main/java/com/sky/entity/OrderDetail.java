@@ -39,6 +39,9 @@ public class OrderDetail implements Serializable {
     //数量
     private Integer number;
 
+    //备注
+    private String remark;
+
     //金额
     private BigDecimal amount;
 

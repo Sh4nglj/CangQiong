@@ -25,4 +25,12 @@ public interface ShoppingCartService {
      * @param shoppingCartDTO
      */
     void subShoppingCart(ShoppingCartDTO shoppingCartDTO);
+
+    /**
+     * 查询用户历史备注
+     * @param dishId
+     * @param setmealId
+     * @return
+     */
+    List<String> getHistoryRemarks(Long dishId, Long setmealId);
 }
