@@ -13,6 +13,7 @@ import com.sky.exception.ShoppingCartBusinessException;
 import com.sky.mapper.*;
 import com.sky.result.PageResult;
 import com.sky.service.OrderService;
+import com.sky.service.RemarkHistoryService;
 import com.sky.utils.WeChatPayUtil;
 import com.sky.vo.OrderPaymentVO;
 import com.sky.vo.OrderStatisticsVO;
@@ -55,6 +56,9 @@ public class OrderServiceImpl implements OrderService {
     @Autowired
     private UserMapper  userMapper;
 
+    @Autowired
+    private RemarkHistoryService remarkHistoryService;
+
     /**
      * 用户下单
      * @param ordersSubmitDTO
@@ -94,12 +98,15 @@ public class OrderServiceImpl implements OrderService {
 
 
         List<OrderDetail> orderDetailList = new ArrayList<>();
-        //向订单明细插入n条数据
         for (ShoppingCart cart : shoppingCartList) {
-            OrderDetail orderDetail = new OrderDetail();  //订单明细
+            OrderDetail orderDetail = new OrderDetail();
             BeanUtils.copyProperties(cart, orderDetail);
-            orderDetail.setOrderId(orders.getId());  //设置当前订单明细关联的订单id
+            orderDetail.setOrderId(orders.getId());
             orderDetailList.add(orderDetail);
+
+            if (cart.getRemark() != null && !cart.getRemark().trim().isEmpty()) {
+                remarkHistoryService.save(cart.getRemark());
+            }
         }
         orderDetailMapper.insertBatch(orderDetailList);
 

@@ -16,18 +16,21 @@
             <if test="dishId != null">
                 and dish_id = #{dishId}
             </if>
-            <if test="dishFlavor != null">
+            <if test="dishFlavor != null and dishFlavor != ''">
                 and dish_flavor = #{dishFlavor}
+            </if>
+            <if test="remark != null and remark != ''">
+                and remark = #{remark}
             </if>
         </where>
     </select>
 
     <insert id="insertBatch" parameterType="list">
         insert into shopping_cart
-        (name, image, user_id, dish_id, setmeal_id, dish_flavor, number, amount, create_time)
+        (name, image, user_id, dish_id, setmeal_id, dish_flavor, number, amount, remark, create_time)
         values
         <foreach collection="shoppingCartList" item="sc" separator=",">
-            (#{sc.name},#{sc.image},#{sc.userId},#{sc.dishId},#{sc.setmealId},#{sc.dishFlavor},#{sc.number},#{sc.amount},#{sc.createTime})
+            (#{sc.name},#{sc.image},#{sc.userId},#{sc.dishId},#{sc.setmealId},#{sc.dishFlavor},#{sc.number},#{sc.amount},#{sc.remark},#{sc.createTime})
         </foreach>
     </insert>
 </mapper>

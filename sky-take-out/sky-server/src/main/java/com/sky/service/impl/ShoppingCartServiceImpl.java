@@ -33,40 +33,47 @@ public class ShoppingCartServiceImpl implements ShoppingCartService {
 
     @Override
     public void addShoppingCart(ShoppingCartDTO shoppingCartDTO) {
-        //判断当前加入购物车中的商品是否已经存在
         ShoppingCart shoppingCart = new ShoppingCart();
         BeanUtils.copyProperties(shoppingCartDTO,shoppingCart);
         Long userId = BaseContext.getCurrentId();
         shoppingCart.setUserId(userId);
 
-        List<ShoppingCart> list = shoppingCartMapper.list(shoppingCart);
-        //如果已经存在，数量加一
-        if(list != null && list.size()>0){
-            ShoppingCart cart = list.get(0);
-            cart.setNumber(cart.getNumber() + 1);
-            shoppingCartMapper.updateNumberById(cart);
-        }else{
-            //不存在，则插入一条购物车数据
-            Long dishId = shoppingCartDTO.getDishId();
-            if (dishId != null) {
-                //本次添加到购物车的为菜品
-                Dish dish = dishMapper.getById(dishId);
-                shoppingCart.setName(dish.getName());
-                shoppingCart.setImage(dish.getImage());
-                shoppingCart.setAmount(dish.getPrice());
-            }else {
-                //本次添加到购物车的为套餐
-                Long setmealId = shoppingCartDTO.getSetmealId();
-                Setmeal setmeal = setmealMapper.getById(setmealId);
-                shoppingCart.setName(setmeal.getName());
-                shoppingCart.setImage(setmeal.getImage());
-                shoppingCart.setAmount(setmeal.getPrice());
+        String remark = shoppingCartDTO.getRemark();
+        Integer requestNumber = shoppingCartDTO.getNumber();
+
+        if (remark != null && !remark.trim().isEmpty()) {
+            insertNewCartItem(shoppingCartDTO, shoppingCart, requestNumber);
+        } else {
+            List<ShoppingCart> list = shoppingCartMapper.list(shoppingCart);
+            if(list != null && list.size()>0){
+                ShoppingCart cart = list.get(0);
+                int addNumber = (requestNumber != null && requestNumber > 0) ? requestNumber : 1;
+                cart.setNumber(cart.getNumber() + addNumber);
+                shoppingCartMapper.updateNumberById(cart);
+            }else{
+                insertNewCartItem(shoppingCartDTO, shoppingCart, requestNumber);
             }
-            shoppingCart.setNumber(1);
-            shoppingCart.setCreateTime(LocalDateTime.now());
-            shoppingCartMapper.insert(shoppingCart);
         }
 
+    }
+
+    private void insertNewCartItem(ShoppingCartDTO shoppingCartDTO, ShoppingCart shoppingCart, Integer requestNumber) {
+        Long dishId = shoppingCartDTO.getDishId();
+        if (dishId != null) {
+            Dish dish = dishMapper.getById(dishId);
+            shoppingCart.setName(dish.getName());
+            shoppingCart.setImage(dish.getImage());
+            shoppingCart.setAmount(dish.getPrice());
+        }else {
+            Long setmealId = shoppingCartDTO.getSetmealId();
+            Setmeal setmeal = setmealMapper.getById(setmealId);
+            shoppingCart.setName(setmeal.getName());
+            shoppingCart.setImage(setmeal.getImage());
+            shoppingCart.setAmount(setmeal.getPrice());
+        }
+        shoppingCart.setNumber((requestNumber != null && requestNumber > 0) ? requestNumber : 1);
+        shoppingCart.setCreateTime(LocalDateTime.now());
+        shoppingCartMapper.insert(shoppingCart);
     }
 
     /**
