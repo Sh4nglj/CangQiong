@@ -13,9 +13,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
-import java.util.Collections;
 import java.util.List;
 
 @Service
@@ -33,17 +33,22 @@ public class ShoppingCartServiceImpl implements ShoppingCartService {
 
     @Override
     public void addShoppingCart(ShoppingCartDTO shoppingCartDTO) {
-        //判断当前加入购物车中的商品是否已经存在
+        //判断当前加入购物车中的商品是否已经存在（备注不同视为不同商品）
         ShoppingCart shoppingCart = new ShoppingCart();
         BeanUtils.copyProperties(shoppingCartDTO,shoppingCart);
         Long userId = BaseContext.getCurrentId();
         shoppingCart.setUserId(userId);
 
+        // 只有当remark都为空或相同时，才视为同一件商品
         List<ShoppingCart> list = shoppingCartMapper.list(shoppingCart);
-        //如果已经存在，数量加一
+        
+        // 获取要添加的数量，默认为1
+        Integer addNumber = shoppingCartDTO.getNumber() != null ? shoppingCartDTO.getNumber() : 1;
+        
+        //如果已经存在，数量增加
         if(list != null && list.size()>0){
             ShoppingCart cart = list.get(0);
-            cart.setNumber(cart.getNumber() + 1);
+            cart.setNumber(cart.getNumber() + addNumber);
             shoppingCartMapper.updateNumberById(cart);
         }else{
             //不存在，则插入一条购物车数据
@@ -62,11 +67,11 @@ public class ShoppingCartServiceImpl implements ShoppingCartService {
                 shoppingCart.setImage(setmeal.getImage());
                 shoppingCart.setAmount(setmeal.getPrice());
             }
-            shoppingCart.setNumber(1);
+            shoppingCart.setNumber(addNumber);
+            shoppingCart.setRemark(shoppingCartDTO.getRemark());
             shoppingCart.setCreateTime(LocalDateTime.now());
             shoppingCartMapper.insert(shoppingCart);
         }
-
     }
 
     /**
@@ -99,6 +104,8 @@ public class ShoppingCartServiceImpl implements ShoppingCartService {
         BeanUtils.copyProperties(shoppingCartDTO,shoppingCart);
         //设置查询条件，查询当前登录用户的购物车数据
         shoppingCart.setUserId(BaseContext.getCurrentId());
+        // 备注也作为查询条件
+        shoppingCart.setRemark(shoppingCartDTO.getRemark());
         List<ShoppingCart> list = shoppingCartMapper.list(shoppingCart);
 
         if(list != null && list.size()>0){

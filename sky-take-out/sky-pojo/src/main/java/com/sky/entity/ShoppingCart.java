@@ -47,4 +47,7 @@ public class ShoppingCart implements Serializable {
     private String image;
 
     private LocalDateTime createTime;
+
+    //备注
+    private String remark;
 }

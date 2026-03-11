@@ -55,6 +55,9 @@ public class OrderServiceImpl implements OrderService {
     @Autowired
     private UserMapper  userMapper;
 
+    @Autowired
+    private UserRemarkMapper userRemarkMapper;
+
     /**
      * 用户下单
      * @param ordersSubmitDTO
@@ -94,12 +97,18 @@ public class OrderServiceImpl implements OrderService {
 
 
         List<OrderDetail> orderDetailList = new ArrayList<>();
-        //向订单明细插入n条数据
+        //向订单明细插入n条数据，同时收集备注
         for (ShoppingCart cart : shoppingCartList) {
             OrderDetail orderDetail = new OrderDetail();  //订单明细
             BeanUtils.copyProperties(cart, orderDetail);
             orderDetail.setOrderId(orders.getId());  //设置当前订单明细关联的订单id
             orderDetailList.add(orderDetail);
+            
+            // 保存用户备注历史
+            String remark = cart.getRemark();
+            if (remark != null && !remark.trim().isEmpty()) {
+                saveUserRemark(userId, remark);
+            }
         }
         orderDetailMapper.insertBatch(orderDetailList);
 
@@ -173,6 +182,8 @@ public class OrderServiceImpl implements OrderService {
         OrderVO orderVO = new OrderVO();
         BeanUtils.copyProperties(orders, orderVO);
         orderVO.setOrderDetailList(orderDetailList);
+        // 设置订单菜品信息（包含备注）
+        orderVO.setOrderDishes(getOrderDishesStr(orders));
 
         return orderVO;
     }
@@ -294,10 +305,15 @@ public class OrderServiceImpl implements OrderService {
         // 查询订单菜品详情信息（订单中的菜品和数量）
         List<OrderDetail> orderDetailList = orderDetailMapper.getByOrderId(orders.getId());
 
-        // 将每一条订单菜品信息拼接为字符串（格式：宫保鸡丁*3；）
+        // 将每一条订单菜品信息拼接为字符串（格式：宫保鸡丁*3 备注：少辣；）
         List<String> orderDishList = orderDetailList.stream().map(x -> {
-            String orderDish = x.getName() + "*" + x.getNumber() + ";";
-            return orderDish;
+            StringBuilder sb = new StringBuilder();
+            sb.append(x.getName()).append("*").append(x.getNumber());
+            if (x.getRemark() != null && !x.getRemark().trim().isEmpty()) {
+                sb.append("(备注:").append(x.getRemark()).append(")");
+            }
+            sb.append(";");
+            return sb.toString();
         }).collect(Collectors.toList());
 
         // 将该订单对应的所有菜品信息拼接在一起
@@ -509,5 +525,31 @@ public class OrderServiceImpl implements OrderService {
                 .build();
 
         orderMapper.update(orders);
+    }
+
+    /**
+     * 保存用户备注历史
+     * @param userId
+     * @param remark
+     */
+    private void saveUserRemark(Long userId, String remark) {
+        // 查询该用户是否已有该备注
+        UserRemark existingRemark = userRemarkMapper.getByUserIdAndRemark(userId, remark);
+        if (existingRemark != null) {
+            // 更新使用次数和最后使用时间
+            existingRemark.setUseCount(existingRemark.getUseCount() + 1);
+            existingRemark.setUpdateTime(LocalDateTime.now());
+            userRemarkMapper.update(existingRemark);
+        } else {
+            // 新增备注记录
+            UserRemark userRemark = UserRemark.builder()
+                    .userId(userId)
+                    .remark(remark)
+                    .useCount(1)
+                    .createTime(LocalDateTime.now())
+                    .updateTime(LocalDateTime.now())
+                    .build();
+            userRemarkMapper.insert(userRemark);
+        }
     }
 }

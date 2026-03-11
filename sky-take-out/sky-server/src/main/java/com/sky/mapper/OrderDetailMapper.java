@@ -19,6 +19,6 @@ public interface OrderDetailMapper {
      * @param orderId
      * @return
      */
-    @Select("select * from order_detail where order_id = #{orderId}")
+    @Select("select id, name, image, order_id, dish_id, setmeal_id, dish_flavor, number, amount, remark from order_detail where order_id = #{orderId}")
     List<OrderDetail> getByOrderId(Long orderId);
 }
